@@ -212,6 +212,15 @@ MenuBarWindow::MenuBarWindow(Shell *shell, std::unique_ptr<MenuBar> menuBar)
         updateLook();
         updatePlateBlur();
     }));
+    m_subscriptions.push_back(m_menuBar->barShownChanged.connect([this] {
+        updateGeometry();
+        if (m_menuBar->isBarShown()) {
+            m_window->show();
+        } else {
+            closePopups();
+            m_window->hide();
+        }
+    }));
     m_subscriptions.push_back(m_backdrop->changed.connect([this] { updateLook(); }));
     if (bus)
         setDeviceUsage(DeviceUsage::create(&m_shell->tasks()));
@@ -223,7 +232,8 @@ MenuBarWindow::MenuBarWindow(Shell *shell, std::unique_ptr<MenuBar> menuBar)
     updateIndicators();
     updateLook();
     updateClock();
-    m_window->show();
+    if (m_menuBar->isBarShown())
+        m_window->show();
     if (wm::StatusItems *items = m_shell->windowManager() ? m_shell->windowManager()->statusItems() : nullptr) {
         items->setBar(m_window->surface(), m_window->shellSurface());
         m_subscriptions.push_back(items->committed.connect([this] { m_window->requestFrame(); }));
@@ -260,6 +270,10 @@ void MenuBarWindow::updateGeometry()
         return;
     m_window->setOutput(output->name);
     m_window->setGeometry(base::Rect(output->bounds.x(), output->bounds.y(), output->bounds.width(), kHeight));
+    if (!m_menuBar->isBarShown()) {
+        m_window->clearExclusiveZone();
+        return;
+    }
     m_window->setExclusiveZone(wm::ScreenEdge::Top, kHeight);
     updateStatusItemLimits();
     updatePlateBlur();
