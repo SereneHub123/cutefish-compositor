@@ -205,6 +205,19 @@ TEST_F(MenuBarViewTest, TheBarIsAPanelAlongThePrimaryOutputsTop)
     EXPECT_EQ(base::Rect(0, 0, 1280, 32), bar->window()->wmWindow()->bounds());
 }
 
+TEST_F(MenuBarViewTest, AHiddenBarLeavesTheTopEdgeToWindows)
+{
+    bar->menuBar().setBarShown(false);
+    frame();
+    EXPECT_FALSE(bar->window()->isShown());
+    EXPECT_EQ(base::Rect(0, 0, 1440, 960), shell->workArea(*shell->output({})));
+
+    bar->menuBar().setBarShown(true);
+    frame();
+    EXPECT_TRUE(bar->window()->isShown());
+    EXPECT_EQ(base::Rect(0, 32, 1440, 928), shell->workArea(*shell->output({})));
+}
+
 TEST_F(MenuBarViewTest, ItemsAbutTheEdgeAndEachOther)
 {
     const ui::RectF clock = onScreen(bar->clock());
