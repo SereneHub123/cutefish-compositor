@@ -44,7 +44,7 @@ jobs:
             libwayland-dev libwayland-bin wayland-protocols \
             libharfbuzz-dev libfreetype-dev libfontconfig-dev libicu-dev \
             libseat-dev libdrm-dev libgbm-dev libegl-dev libgles-dev \
-            libxkbcommon-dev libinput-dev libudev-dev libpam0g-dev \
+            libxkbcommon-dev libinput-dev libudev-dev libsystemd-dev libpam0g-dev \
             libxcb1-dev libxcb-composite0-dev libxcb-xfixes0-dev \
             libxcb-shape0-dev libxcb-sync-dev libxcb-render0-dev \
             libgtest-dev dbus python3 \
