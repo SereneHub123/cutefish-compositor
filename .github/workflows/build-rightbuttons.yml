@@ -1,0 +1,26 @@
+name: Build the right-buttons shim
+
+# Fork-only: rebuilds the user-level LD_PRELOAD shim without a local compiler.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile the shim
+        run: cc -shared -fPIC -O2 -Wall -Wextra -o rightbuttons.so ci/rightbuttons.c -ldl -lm
+
+      - name: Upload the shim
+        uses: actions/upload-artifact@v4
+        with:
+          name: rightbuttons-shim
+          path: rightbuttons.so
+          if-no-files-found: error
