@@ -62,10 +62,18 @@ jobs:
           install -d -m 755 /run/user
           ctest --test-dir build -R menubar --output-on-failure
 
+      - name: Prepare the test files
+        if: always()
+        run: |
+          if [ -x build/cutefish-compositor ]; then strip --strip-debug build/cutefish-compositor; fi
+          cc -shared -fPIC -O2 -o build/redirect-compositor.so ci/redirect-compositor.c -ldl
+
       - name: Upload the compositor
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cutefish-compositor-test
-          path: build/cutefish-compositor
+          path: |
+            build/cutefish-compositor
+            build/redirect-compositor.so
           if-no-files-found: error
