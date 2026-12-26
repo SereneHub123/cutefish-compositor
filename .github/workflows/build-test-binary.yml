@@ -72,16 +72,17 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_INSTALL_PREFIX=/home/serene/.local \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-          cmake --build build --parallel "$(nproc)" --target cutefish-compositor
+          cmake --build build --parallel "$(nproc)" --target cutefish-compositor cutefish-auth-helper
 
       - name: Prepare the binary
         run: |
           strip --strip-debug build/cutefish-compositor
           install -D -m 755 build/cutefish-compositor artifact/cutefish-compositor
+          install -D -m 755 build/cutefish-auth-helper artifact/cutefish-auth-helper
           strings artifact/cutefish-compositor | grep -m1 'cutefish-compositor/shell' || true
 
       - name: Upload the binary
         uses: actions/upload-artifact@v4
         with:
           name: cutefish-compositor-test-binary
-          path: artifact/cutefish-compositor
+          path: artifact/
