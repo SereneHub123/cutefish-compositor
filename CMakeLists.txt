@@ -929,8 +929,10 @@ add_library(cutefish-shell STATIC
 target_include_directories(cutefish-shell PUBLIC src)
 target_link_libraries(cutefish-shell PUBLIC cutefish-wm cutefish-input cutefish-display
     cutefish-decoration cutefish-toolkit-host cutefish-shell-common PRIVATE cutefish-wayland-shell)
+set(CUTEFISH_SHELL_DATA_DIR "${CMAKE_INSTALL_FULL_DATADIR}/cutefish-compositor/shell" CACHE PATH
+    "Directory the shell reads its icons and styles from")
 target_compile_definitions(cutefish-shell PRIVATE
-    CUTEFISH_SHELL_DATA_DIR="${CMAKE_INSTALL_FULL_DATADIR}/cutefish-compositor/shell")
+    CUTEFISH_SHELL_DATA_DIR="${CUTEFISH_SHELL_DATA_DIR}")
 install(DIRECTORY data/shell/ DESTINATION ${CMAKE_INSTALL_DATADIR}/cutefish-compositor/shell)
 
 add_library(cutefish-headless STATIC

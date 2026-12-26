@@ -65,6 +65,7 @@ jobs:
         run: |
           ccache --max-size=2G
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON \
+            -DCUTEFISH_SHELL_DATA_DIR=/home/serene/.local/share/cutefish-compositor/shell \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build --parallel "$(nproc)" --target \
             cutefish-compositor menubar_test menubar_view_test shell_components_test
@@ -82,7 +83,7 @@ jobs:
           test -x "$test_bin"
           "$test_bin" --gtest_filter=ShellComponentsTest.TheDockShowsTheMenuBarStatusWhileTheBarIsHidden
 
-      - name: Prepare the binary
+      - name: Prepare the binary and its data
         if: always()
         run: |
           binary=$(find build -type f -name cutefish-compositor | head -n1)
@@ -90,11 +91,12 @@ jobs:
             strip --strip-debug "$binary"
             install -D -m 755 "$binary" artifact/cutefish-compositor
           fi
+          cp -r data/shell artifact/shell
 
-      - name: Upload the binary
+      - name: Upload the binary and its data
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: cutefish-compositor-branch
-          path: artifact/cutefish-compositor
+          path: artifact
           if-no-files-found: ignore

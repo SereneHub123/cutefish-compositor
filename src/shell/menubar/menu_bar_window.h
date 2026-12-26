@@ -97,6 +97,7 @@ private:
     class Root;
 
     void updateGeometry();
+    void updateBarVisibility();
     void updateLook();
     void updateIndicators();
     void updateBattery();

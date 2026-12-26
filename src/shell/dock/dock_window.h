@@ -79,6 +79,7 @@ public:
     DockIcon *minimizedIcon(uint64_t window) const;
     DockIcon *trashIcon() const { return m_trash; }
     DockStatus *status() const { return m_status; }
+    ui::Menu *statusMenu() const { return m_statusMenu.get(); }
     // The menu bar's status cluster, shown while the bar is hidden.
     void setStatusSources(MenuBarWindow *bar, MenuBarIndicators *indicators);
     bool statusShown() const;

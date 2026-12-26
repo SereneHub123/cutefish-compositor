@@ -42,7 +42,7 @@ DockStatus::DockStatus()
     m_control->setIconName("control");
     m_user = m_row->addChild<StatusIcon>(this);
     m_user->setName("user");
-    m_user->setGlyph("system-users-symbolic");
+    m_user->setIconName("user");
     m_clock = m_row->addChild<ClockItem>(this);
 
     for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control, m_user})

@@ -209,12 +209,19 @@ TEST_F(MenuBarViewTest, AHiddenBarLeavesTheTopEdgeToWindows)
 {
     bar->menuBar().setBarShown(false);
     frame();
-    EXPECT_FALSE(bar->window()->isShown());
+    // Still mapped for its popups, but it draws nothing and takes no input.
+    EXPECT_TRUE(bar->window()->isShown());
+    ASSERT_NE(nullptr, bar->window()->wmWindow());
+    EXPECT_FLOAT_EQ(0, bar->window()->wmWindow()->opacity());
+    ASSERT_TRUE(bar->window()->surface()->inputRegion());
+    EXPECT_TRUE(bar->window()->surface()->inputRegion()->isEmpty());
     EXPECT_EQ(base::Rect(0, 0, 1440, 960), shell->workArea(*shell->output({})));
 
     bar->menuBar().setBarShown(true);
     frame();
     EXPECT_TRUE(bar->window()->isShown());
+    EXPECT_FLOAT_EQ(1, bar->window()->wmWindow()->opacity());
+    EXPECT_FALSE(bar->window()->surface()->inputRegion());
     EXPECT_EQ(base::Rect(0, 32, 1440, 928), shell->workArea(*shell->output({})));
 }
 
@@ -224,13 +231,16 @@ TEST_F(MenuBarViewTest, AHiddenBarStillOpensPanelsForTheDock)
     bar->addPanels(&panels);
     bar->menuBar().setBarShown(false);
     frame();
-    ASSERT_FALSE(bar->window()->isShown());
+    ASSERT_TRUE(bar->window()->isShown());
+    ASSERT_NE(nullptr, bar->window()->wmWindow());
+    EXPECT_FLOAT_EQ(0, bar->window()->wmWindow()->opacity());
 
     bar->togglePanelFromDock(Panel::Network);
     ASSERT_EQ(1u, panels.opened.size());
     EXPECT_EQ(Panel::Network, panels.opened.front());
     EXPECT_EQ(bar->window(), panels.lastBar);
-    EXPECT_FALSE(bar->window()->isShown());
+    // The panel is a popup of this window, so it must stay mapped to show.
+    EXPECT_TRUE(bar->window()->isShown());
     EXPECT_GT(panels.lastAnchor.x(), 0);
     EXPECT_LT(panels.lastAnchor.x(), bar->window()->geometry().width());
 
