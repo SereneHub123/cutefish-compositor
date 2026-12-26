@@ -67,6 +67,8 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON \
             -DCUTEFISH_SHELL_DATA_DIR=/home/serene/.local/share/cutefish-compositor/shell \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          grep '^CUTEFISH_SHELL_DATA_DIR' build/CMakeCache.txt
+          ninja -C build -t commands | grep 'shell_data.cpp.o' | head -n1
           cmake --build build --parallel "$(nproc)" --target \
             cutefish-compositor menubar_test menubar_view_test shell_components_test
 
