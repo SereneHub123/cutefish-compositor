@@ -44,6 +44,7 @@ jobs:
             g++ cmake ninja-build pkg-config \
             libgtest-dev dbus python3 libsystemd-dev libxcursor-dev libexpat1-dev \
             libicu-dev libfontconfig-dev libfreetype-dev libharfbuzz-dev libxkbcommon-dev \
+            libpipewire-0.3-dev \
             cutefish-toolkit cutefish-framework
 
       - name: Build
