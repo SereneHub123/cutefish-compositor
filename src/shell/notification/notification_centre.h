@@ -67,7 +67,7 @@ public:
     // `position` is in global logical coordinates.
     void open(ShellWindow *parent, const base::Point &position);
     // A clock in the dock: the column sits above the dock, beside the clock.
-    void openFromDock(ShellWindow *parent, const base::Rect &anchor);
+    void openFromDock(ShellWindow *parent, const base::Rect &anchor, int dockTop);
     void close();
     void toggle(ShellWindow *parent, const base::Point &position);
     bool isOpen() const { return m_open; }
@@ -95,8 +95,8 @@ private:
         base::Rect geometry;
     };
 
-    Placement placementFor(ShellWindow *parent, const base::Point &position, bool fromDock) const;
-    void openAt(ShellWindow *parent, const base::Point &position, bool fromDock);
+    Placement placementFor(ShellWindow *parent, const base::Point &position, bool fromDock, int dockTop) const;
+    void openAt(ShellWindow *parent, const base::Point &position, bool fromDock, int dockTop);
     void build(const Placement &placement);
     void destroyWindow();
     void invalidateBackdrop();
@@ -133,6 +133,7 @@ private:
     base::Rect m_geometry;
     base::Rect m_placedGeometry;
     bool m_fromDock = false;
+    int m_dockTop = 0;
     bool m_open = false;
     Content *m_content = nullptr;
     GlassPill *m_titlePill = nullptr;

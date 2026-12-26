@@ -265,8 +265,8 @@ static ui::PopupPlacement dockPlacementAt(ShellWindow *bar, const base::Rect &ge
     return placement;
 }
 
-base::Rect ControlCenter::dockPanelGeometry(ShellWindow *bar, const base::Rect &anchor, double width,
-                                            double height) const
+base::Rect ControlCenter::dockPanelGeometry(ShellWindow *bar, const base::Rect &anchor, int dockTop,
+                                            double width, double height) const
 {
     const Shell::Output *output = m_shell->output(bar ? bar->outputName() : std::string());
     const base::Rect screen = output ? output->bounds : base::Rect(0, 0, 1440, 960);
@@ -276,7 +276,7 @@ base::Rect ControlCenter::dockPanelGeometry(ShellWindow *bar, const base::Rect &
     const int h = std::clamp(int(std::lround(height)), 1, std::max(1, area.height() - margin * 2));
     const int centre = anchor.x() + anchor.width() / 2;
     const int x = std::clamp(centre - w / 2, screen.x() + margin, screen.x() + screen.width() - w - margin);
-    const int y = area.y() + area.height() - h - margin;
+    const int y = std::max(area.y() + margin, dockTop - h - margin);
     return base::Rect(x, y, w, h);
 }
 
@@ -358,15 +358,15 @@ ui::Margins ControlCenter::frostMargins(ShellWindow *bar, const base::Rect &fram
 
 void ControlCenter::openPanel(Panel panel, ShellWindow *bar, const base::Rect &anchor)
 {
-    openPanelAt(panel, bar, anchor, false);
+    openPanelAt(panel, bar, anchor, false, 0);
 }
 
-void ControlCenter::openPanelFromDock(Panel panel, ShellWindow *bar, const base::Rect &anchor)
+void ControlCenter::openPanelFromDock(Panel panel, ShellWindow *bar, const base::Rect &anchor, int dockTop)
 {
-    openPanelAt(panel, bar, anchor, true);
+    openPanelAt(panel, bar, anchor, true, dockTop);
 }
 
-void ControlCenter::openPanelAt(Panel panel, ShellWindow *bar, const base::Rect &anchor, bool fromDock)
+void ControlCenter::openPanelAt(Panel panel, ShellWindow *bar, const base::Rect &anchor, bool fromDock, int dockTop)
 {
     if (!hasPanel(panel) || !bar || !bar->window())
         return;
@@ -426,6 +426,7 @@ void ControlCenter::openPanelAt(Panel panel, ShellWindow *bar, const base::Rect 
     open.bar = bar;
     open.anchor = anchor;
     open.fromDock = fromDock;
+    open.dockTop = dockTop;
     if (fromDock) {
         const Shell::Output *output = m_shell->output(bar->outputName());
         const base::Rect area = output ? m_shell->workArea(*output) : base::Rect(0, 0, 1440, 960);
@@ -439,7 +440,7 @@ void ControlCenter::openPanelAt(Panel panel, ShellWindow *bar, const base::Rect 
             open.panel->setMaximumHeight(std::max(1, area.height() - margin * 2));
             height = std::max(1.0, open.panel->contentHeight());
         }
-        open.geometry = dockPanelGeometry(bar, anchor, width, height);
+        open.geometry = dockPanelGeometry(bar, anchor, dockTop, width, height);
         open.window = ui::Window::createPopup(bar->window(), dockPlacementAt(bar, open.geometry), true);
     } else {
         open.geometry = panelGeometry(panel, bar, anchor);
@@ -702,7 +703,7 @@ base::Rect ControlCenter::openGeometry(const Open &open, Panel panel) const
     } else if (open.panel) {
         height = std::max(1.0, open.panel->contentHeight());
     }
-    return dockPanelGeometry(open.bar, open.anchor, width, height);
+    return dockPanelGeometry(open.bar, open.anchor, open.dockTop, width, height);
 }
 
 void ControlCenter::placeWindow(Open &open, Panel panel)

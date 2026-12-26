@@ -36,7 +36,8 @@ public:
     // A panel asked for by a status item outside the bar, such as the dock's.
     // `anchor` is the item's rect in screen coordinates; the panel opens above
     // the dock, beside the item.
-    virtual void openPanelFromDock(Panel panel, ShellWindow *bar, const base::Rect &anchor) = 0;
+    virtual void openPanelFromDock(Panel panel, ShellWindow *bar, const base::Rect &anchor,
+                                   int dockTop) = 0;
     virtual void closePanels() = 0;
     virtual bool isOpen(Panel panel) const = 0;
 

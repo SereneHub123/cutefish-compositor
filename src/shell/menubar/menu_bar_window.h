@@ -63,7 +63,7 @@ public:
     void togglePanel(MenuBarPanels::Panel panel);
     // A panel from a status item outside the bar, such as the dock's.
     // `anchor` is the item's rect in screen coordinates.
-    void togglePanelFromDock(MenuBarPanels::Panel panel, const base::Rect &anchor);
+    void togglePanelFromDock(MenuBarPanels::Panel panel, const base::Rect &anchor, int dockTop);
     void closePanels();
     void closePopups();
     // The popup the volume and brightness keys show, which may hang from the
