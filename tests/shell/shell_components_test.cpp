@@ -104,7 +104,7 @@ public:
         panelsChanged();
     }
 
-    void openPanelFromDock(Panel panel, shell::ShellWindow *bar, const base::Rect &anchor, int) override
+    void openPanelFromDock(Panel panel, shell::ShellWindow *bar, const base::Rect &anchor) override
     {
         openPanel(panel, bar, anchor);
     }

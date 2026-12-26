@@ -48,7 +48,7 @@ public:
 
     bool hasPanel(Panel panel) const override;
     void openPanel(Panel panel, ShellWindow *bar, const base::Rect &anchor) override;
-    void openPanelFromDock(Panel panel, ShellWindow *bar, const base::Rect &anchor, int dockTop) override;
+    void openPanelFromDock(Panel panel, ShellWindow *bar, const base::Rect &anchor) override;
     void closePanels() override;
     bool isOpen(Panel panel) const override;
 
@@ -85,7 +85,6 @@ private:
         base::Rect anchor;
         base::Rect geometry;
         bool fromDock = false;
-        int dockTop = 0;
         bool dark = false;
         // The Control Center's glass coming and going, where the look gives
         // it a presence.
@@ -100,10 +99,9 @@ private:
     };
 
     static size_t index(Panel panel);
-    void openPanelAt(Panel panel, ShellWindow *bar, const base::Rect &anchor, bool fromDock, int dockTop);
+    void openPanelAt(Panel panel, ShellWindow *bar, const base::Rect &anchor, bool fromDock);
     // Where a panel above the dock sits, its bottom just clear of it.
-    base::Rect dockPanelGeometry(ShellWindow *bar, const base::Rect &anchor, int dockTop, double width,
-                                 double height) const;
+    base::Rect dockPanelGeometry(ShellWindow *bar, const base::Rect &anchor, double width, double height) const;
     // The panel's place now, from the bar or from the dock.
     base::Rect openGeometry(const Open &open, Panel panel) const;
     void placeWindow(Open &open, Panel panel);

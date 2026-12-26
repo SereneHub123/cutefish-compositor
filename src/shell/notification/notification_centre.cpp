@@ -193,7 +193,7 @@ NotificationCentre::NotificationCentre(Shell *shell, NotificationHistory &histor
     m_subscriptions.push_back(shell->windowManager()->outputsChanged.connect([this] {
         if (!m_open || !m_parent)
             return;
-        const Placement placement = placementFor(m_parent, m_placedGeometry.topLeft(), m_fromDock, m_dockTop);
+        const Placement placement = placementFor(m_parent, m_placedGeometry.topLeft(), m_fromDock);
         if (placement.geometry.size() != m_geometry.size()) {
             m_geometry = placement.geometry;
             m_window->resize({double(m_geometry.width()), double(m_geometry.height())});
@@ -219,7 +219,7 @@ ShellWindow *NotificationCentre::shellWindow() const
 }
 
 NotificationCentre::Placement NotificationCentre::placementFor(ShellWindow *parent, const base::Point &position,
-                                                               bool fromDock, int dockTop) const
+                                                               bool fromDock) const
 {
     Placement placement;
     placement.parent = parent;
@@ -235,7 +235,8 @@ NotificationCentre::Placement NotificationCentre::placementFor(ShellWindow *pare
     if (fromDock) {
         // Clear of the dock, the column takes the height it has room for.
         const int height = std::min(area.height(), 560);
-        placement.geometry = base::Rect(cardX - kShadowPad, std::max(area.y(), dockTop - height), kWidth, height);
+        placement.geometry = base::Rect(cardX - kShadowPad,
+                                        std::max(area.y(), area.y() + area.height() - height - 6), kWidth, height);
     } else {
         placement.geometry = base::Rect(cardX - kShadowPad, area.y(), kWidth, area.height());
     }
@@ -252,19 +253,19 @@ void NotificationCentre::toggle(ShellWindow *parent, const base::Point &position
 
 void NotificationCentre::open(ShellWindow *parent, const base::Point &position)
 {
-    openAt(parent, position, false, 0);
+    openAt(parent, position, false);
 }
 
-void NotificationCentre::openFromDock(ShellWindow *parent, const base::Rect &anchor, int dockTop)
+void NotificationCentre::openFromDock(ShellWindow *parent, const base::Rect &anchor)
 {
-    openAt(parent, base::Point(anchor.x() + anchor.width() / 2, anchor.y()), true, dockTop);
+    openAt(parent, base::Point(anchor.x() + anchor.width() / 2, anchor.y()), true);
 }
 
-void NotificationCentre::openAt(ShellWindow *parent, const base::Point &position, bool fromDock, int dockTop)
+void NotificationCentre::openAt(ShellWindow *parent, const base::Point &position, bool fromDock)
 {
     if (!parent || !parent->window() || !parent->isShown())
         return;
-    const Placement placement = placementFor(parent, position, fromDock, dockTop);
+    const Placement placement = placementFor(parent, position, fromDock);
     if (placement.geometry.isEmpty())
         return;
     if (m_open) {
@@ -276,7 +277,6 @@ void NotificationCentre::openAt(ShellWindow *parent, const base::Point &position
     if (!m_window || placement.parent != m_parent || placement.geometry != m_geometry)
         build(placement);
     m_fromDock = fromDock;
-    m_dockTop = dockTop;
     m_placedGeometry = base::Rect(position, base::Size(1, 1));
 
     m_open = true;

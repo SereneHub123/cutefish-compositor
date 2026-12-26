@@ -444,7 +444,7 @@ void DockWindow::setStatusSources(MenuBarWindow *bar, MenuBarIndicators *indicat
                                 int(std::lround(m_windowRect.y() + origin.y)),
                                 int(std::lround(item->geometry().width)),
                                 int(std::lround(item->geometry().height)));
-        m_menuBarWindow->togglePanelFromDock(panel, anchor, m_windowRect.y());
+        m_menuBarWindow->togglePanelFromDock(panel, anchor);
     };
     m_status->onUserMenuRequested = [this](StatusIcon *icon) { showUserMenu(icon); };
     m_status->setMenuBar(m_menuBar);

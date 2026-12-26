@@ -95,7 +95,7 @@ public:
         panelsChanged();
     }
 
-    void openPanelFromDock(Panel panel, shell::ShellWindow *bar, const base::Rect &anchor, int) override
+    void openPanelFromDock(Panel panel, shell::ShellWindow *bar, const base::Rect &anchor) override
     {
         fromDock = true;
         openPanel(panel, bar, anchor);
@@ -243,7 +243,7 @@ TEST_F(MenuBarViewTest, AHiddenBarStillOpensPanelsForTheDock)
     EXPECT_FLOAT_EQ(0, bar->window()->wmWindow()->opacity());
 
     const base::Rect anchor(1200, 900, 40, 28);
-    bar->togglePanelFromDock(Panel::Network, anchor, 900);
+    bar->togglePanelFromDock(Panel::Network, anchor);
     ASSERT_EQ(1u, panels.opened.size());
     EXPECT_EQ(Panel::Network, panels.opened.front());
     EXPECT_TRUE(panels.fromDock);
