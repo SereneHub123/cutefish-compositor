@@ -84,7 +84,10 @@ void DockStatus::setMenuBar(MenuBar *menuBar)
     m_menuBar = menuBar;
     m_subscriptions.clear();
     if (m_menuBar) {
-        m_subscriptions.push_back(m_menuBar->timeFormatChanged.connect([this] { updateClock(); }));
+        m_subscriptions.push_back(m_menuBar->timeFormatChanged.connect([this] {
+            updateClockFormat();
+            updateClock();
+        }));
         Battery &battery = m_menuBar->battery();
         m_subscriptions.push_back(battery.changed.connect([this] { updateBattery(); }));
         m_subscriptions.push_back(m_menuBar->powerProfiles().activeProfileChanged.connect([this] {
@@ -97,6 +100,7 @@ void DockStatus::setMenuBar(MenuBar *menuBar)
     }
     updateBattery();
     updateIndicators();
+    updateClockFormat();
     updateClock();
     updateLook();
 }
@@ -181,6 +185,13 @@ void DockStatus::updateIndicators()
     updateLayout();
 }
 
+void DockStatus::updateClockFormat()
+{
+    if (!m_menuBar)
+        return;
+    m_clockFormat = clock_format::timePattern(m_menuBar->timeLocale(), m_menuBar->twentyFourTime());
+}
+
 void DockStatus::updateClock()
 {
     if (!m_menuBar)
@@ -188,7 +199,8 @@ void DockStatus::updateClock()
     const auto now = std::chrono::system_clock::now();
     const int64_t seconds = std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch()).count();
     const base::Locale locale(m_menuBar->timeLocale());
-    m_clock->setText(locale.toString(base::DateTime::fromSecondsSinceEpoch(seconds), m_menuBar->timeFormat()));
+    const std::string &format = m_clockFormat.empty() ? m_menuBar->timeFormat() : m_clockFormat;
+    m_clock->setText(locale.toString(base::DateTime::fromSecondsSinceEpoch(seconds), format));
     armClock();
 }
 

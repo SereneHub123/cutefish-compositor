@@ -6,6 +6,7 @@
 #define CUTEFISH_SHELL_DOCK_DOCK_STATUS_H_
 
 #include <functional>
+#include <string>
 #include <vector>
 
 #include "base/signal.h"
@@ -57,6 +58,7 @@ protected:
 private:
     void updateBattery();
     void updateIndicators();
+    void updateClockFormat();
     void updateClock();
     void updateLayout();
     void armClock();
@@ -74,6 +76,7 @@ private:
     base::Timer m_clockTimer;
     base::Subscription m_indicatorsChanged;
     std::vector<base::Subscription> m_subscriptions;
+    std::string m_clockFormat;
     double m_lastWidth = -1;
 };
 
