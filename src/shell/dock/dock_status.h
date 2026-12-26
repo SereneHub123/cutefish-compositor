@@ -46,6 +46,7 @@ public:
 
     std::function<void()> onWidthChanged;
     std::function<void(MenuBarPanels::Panel)> onPanelRequested;
+    std::function<void(StatusIcon *)> onUserMenuRequested;
 
     bool lightContents() const override;
 
@@ -68,6 +69,7 @@ private:
     StatusIcon *m_network = nullptr;
     StatusIcon *m_battery = nullptr;
     StatusIcon *m_control = nullptr;
+    StatusIcon *m_user = nullptr;
     ClockItem *m_clock = nullptr;
     base::Timer m_clockTimer;
     base::Subscription m_indicatorsChanged;

@@ -40,9 +40,12 @@ DockStatus::DockStatus()
     m_control = m_row->addChild<StatusIcon>(this);
     m_control->setName("control");
     m_control->setIconName("control");
+    m_user = m_row->addChild<StatusIcon>(this);
+    m_user->setName("user");
+    m_user->setGlyph("system-users-symbolic");
     m_clock = m_row->addChild<ClockItem>(this);
 
-    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control})
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control, m_user})
         icon->onPreferredWidthChanged = [this] { updateLayout(); };
     m_clock->onPreferredWidthChanged = [this] { updateLayout(); };
 
@@ -55,6 +58,10 @@ DockStatus::DockStatus()
     m_network->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Network); };
     m_battery->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Battery); };
     m_control->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::ControlCenter); };
+    m_user->onClicked = [this](const ui::PointerEvent &) {
+        if (onUserMenuRequested)
+            onUserMenuRequested(m_user);
+    };
     m_clock->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::NotificationCenter); };
 
     m_clockTimer.setSingleShot(true);
@@ -108,7 +115,7 @@ void DockStatus::setIndicators(MenuBarIndicators *indicators)
 double DockStatus::preferredWidth() const
 {
     double width = 0;
-    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control}) {
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control, m_user}) {
         if (icon->isVisible())
             width += icon->preferredWidth();
     }
@@ -129,7 +136,7 @@ bool DockStatus::lightContents() const
 
 void DockStatus::updateLook()
 {
-    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control})
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control, m_user})
         icon->updateLook();
     m_clock->updateLook();
     updateLayout();
@@ -206,7 +213,7 @@ void DockStatus::updateLayout()
         if (view->layoutHints().preferredWidth != width || !view->layoutHints().fillHeight)
             view->setLayoutHints(hints);
     };
-    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control})
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control, m_user})
         preferred(icon, icon->preferredWidth());
     preferred(m_clock, m_clock->preferredWidth());
     m_row->requestLayout();

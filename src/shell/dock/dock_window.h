@@ -54,6 +54,7 @@ class MenuBar;
 class MenuBarIndicators;
 class MenuBarWindow;
 class ShellWindow;
+class StatusIcon;
 
 class DockWindow : public Component
 {
@@ -81,6 +82,7 @@ public:
     // The menu bar's status cluster, shown while the bar is hidden.
     void setStatusSources(MenuBarWindow *bar, MenuBarIndicators *indicators);
     bool statusShown() const;
+    void showUserMenu(StatusIcon *icon);
     // In dock coordinates.
     base::Rect minimizeTarget(uint64_t window) const
     {
@@ -214,6 +216,7 @@ private:
     static void callLaunchpad(base::dbus::Connection *bus, const char *method);
     static bool addDockMenuEntries(ui::Menu &menu, const std::shared_ptr<compositor::MenuModel> &model, int32_t id);
     void popupMenu(DockIcon *icon, std::unique_ptr<ui::Menu> menu);
+    base::Rect statusMenuArea() const;
 
     Shell *m_shell;
     std::unique_ptr<Dock> m_dock;
@@ -276,6 +279,7 @@ private:
     DockIcon *m_tooltipOwner = nullptr;
     base::Timer m_tooltipHide;
     std::unique_ptr<ui::Menu> m_menu;
+    std::unique_ptr<ui::Menu> m_statusMenu;
     DockIcon *m_menuIcon = nullptr;
     bool m_menuOpen = false;
     base::Timer m_dockMenuWait;

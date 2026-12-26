@@ -26,6 +26,7 @@
 #include "shell/menubar/menu_bar.h"
 #include "shell/menubar/menu_bar_panels.h"
 #include "shell/menubar/menu_bar_window.h"
+#include "shell/menubar/status_icon.h"
 #include "shell/shell_data.h"
 #include "shell/shell_style.h"
 #include "shell/shell_window.h"
@@ -412,6 +413,7 @@ DockWindow::~DockWindow()
     m_subscriptions.clear();
     m_retired.clear();
     m_dock->primaryGeometry = nullptr;
+    m_statusMenu.reset();
     m_menu.reset();
     m_tooltip.reset();
     m_magnificationFrames.reset();
@@ -428,6 +430,8 @@ void DockWindow::setStatusSources(MenuBarWindow *bar, MenuBarIndicators *indicat
     m_barShown.reset();
     if (m_menuBar) {
         m_barShown = m_menuBar->barShownChanged.connect([this] {
+            if (m_statusMenu)
+                m_statusMenu->close();
             m_status->updateLook();
             resize(false);
         });
@@ -436,6 +440,7 @@ void DockWindow::setStatusSources(MenuBarWindow *bar, MenuBarIndicators *indicat
         if (m_menuBarWindow)
             m_menuBarWindow->togglePanelFromDock(panel);
     };
+    m_status->onUserMenuRequested = [this](StatusIcon *icon) { showUserMenu(icon); };
     m_status->setMenuBar(m_menuBar);
     m_status->setIndicators(indicators);
     resize(false);
@@ -445,6 +450,45 @@ bool DockWindow::statusShown() const
 {
     return m_status && m_menuBar && !m_menuBar->isBarShown()
             && m_dock->settings().direction() == DockSettings::Bottom;
+}
+
+base::Rect DockWindow::statusMenuArea() const
+{
+    const Shell::Output *output = m_shell->output({});
+    if (!output)
+        return {};
+    const base::Rect area = m_shell->workArea(*output);
+    const base::Point origin = m_windowRect.topLeft();
+    return {area.x() - origin.x(), area.y() - origin.y(), area.width(), area.height()};
+}
+
+void DockWindow::showUserMenu(StatusIcon *icon)
+{
+    if (!icon || !m_menuBar)
+        return;
+    if (m_statusMenu && m_statusMenu->isOpen()) {
+        m_statusMenu->close();
+        return;
+    }
+    if (m_statusMenu) {
+        m_statusMenu->onClosed = nullptr;
+        core::mainLoop()->post([menu = std::shared_ptr<ui::Menu>(std::move(m_statusMenu))] {});
+    }
+    m_statusMenu = std::make_unique<ui::Menu>();
+    ui::Menu &menu = *m_statusMenu;
+    Shell *shell = m_shell;
+    menu.addItem(tr("About"), [shell] { shell->openSettings({"-m", "about"}); });
+    menu.addItem(tr("Settings"), [shell] { shell->openSettings(); });
+    menu.addSeparator();
+    PowerActions *power = &m_menuBar->powerActions();
+    menu.addItem(tr("Suspend"), [power] { power->suspend(); });
+    menu.addItem(tr("Restart"), [power] { power->request(PowerActions::Reboot); });
+    menu.addItem(tr("Shutdown"), [power] { power->request(PowerActions::Shutdown); });
+    menu.addSeparator();
+    menu.addItem(tr("Lock screen"), [power] { power->lockScreen(); });
+    menu.addItem(tr("Log out"), [power] { power->request(PowerActions::Logout); });
+    menu.setAvailableGeometry(statusMenuArea());
+    menu.popupAt(icon->window(), icon->mapToWindow({icon->leftInset(), icon->geometry().height + 6}));
 }
 
 double DockWindow::pixelRatio() const
