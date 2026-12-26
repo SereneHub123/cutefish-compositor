@@ -1,10 +1,13 @@
 name: Build a test binary
 
-# Fork-only: builds against the Cutefish packages the desktop already has and
-# uploads the compositor, so it can be tried without a local toolchain.
-
+# Fork-only: builds one branch into an installable compositor for the local
+# test session, with the shell data under the home directory.
 on:
   workflow_dispatch:
+    inputs:
+      branch:
+        description: The branch to build
+        required: true
 
 permissions:
   contents: read
@@ -15,9 +18,22 @@ jobs:
     container:
       image: debian:trixie
       options: --privileged
+    env:
+      CCACHE_DIR: /github/home/.ccache
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Restore the compiler cache
+        uses: actions/cache@v4
+        with:
+          path: /github/home/.ccache
+          key: ccache-${{ runner.os }}-test-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ runner.os }}-test-
+            ccache-${{ runner.os }}-
 
       - name: Add the Cutefish package repository
         run: |
@@ -47,25 +63,25 @@ jobs:
             libxkbcommon-dev libinput-dev libudev-dev libsystemd-dev libpam0g-dev \
             libxcb1-dev libxcb-composite0-dev libxcb-xfixes0-dev \
             libxcb-shape0-dev libxcb-sync-dev libxcb-render0-dev \
-            libgtest-dev dbus python3 libpipewire-0.3-dev \
+            libgtest-dev dbus python3 libpipewire-0.3-dev ccache \
             cutefish-toolkit cutefish-framework
 
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON
-          cmake --build build --parallel "$(nproc)"
+          ccache --max-size=2G
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_INSTALL_PREFIX=/home/serene/.local \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel "$(nproc)" --target cutefish-compositor
 
-      - name: Run the menu bar tests
+      - name: Prepare the binary
         run: |
-          restrict=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
-          if [ -e "$restrict" ]; then echo 0 > "$restrict"; fi
-          install -d -m 755 /run/user
-          ctest --test-dir build -R menubar --output-on-failure
+          strip --strip-debug build/cutefish-compositor
+          install -D -m 755 build/cutefish-compositor artifact/cutefish-compositor
+          strings artifact/cutefish-compositor | grep -m1 'cutefish-compositor/shell' || true
 
-      - name: Upload the compositor
-        if: always()
+      - name: Upload the binary
         uses: actions/upload-artifact@v4
         with:
-          name: cutefish-compositor-test
-          path: build/cutefish-compositor
-          if-no-files-found: error
+          name: cutefish-compositor-test-binary
+          path: artifact/cutefish-compositor
