@@ -1,0 +1,58 @@
+name: Build settings branch
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
+      options: --privileged
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SereneHub123/settings
+          ref: menubar-show-switch
+          path: settings
+
+      - name: Add the Cutefish package repository
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates
+          cat > /etc/apt/trusted.gpg.d/cutefish.key.asc <<'KEY'
+          -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+          mDMEatZvuxYJKwYBBAHaRw8BAQdARji0+AHpCUfrx9WCtcBLG4q070D2vrkHkeD4
+          ac3zigK0JkN1dGVmaXNoIEFyY2hpdmUgPHJlaW9ud29uZ0BnbWFpbC5jb20+iJAE
+          ExYKADgWIQRfUn8MuXZLoK+ZuuX0pDC8nhCRpwUCatZvuwIbAwULCQgHAgYVCgkI
+          CwIEFgIDAQIeAQIXgAAKCRD0pDC8nhCRpwbTAP9pqV4NWhodXudbXoFnlZiJfEDn
+          Jm4ZRbaJYXRfN/uQKgD/f0zTuMoymHBSDBZSkc7Et8D8Vhn4rtlbUD7DZxLgKw4=
+          =n4iE
+          -----END PGP PUBLIC KEY BLOCK-----
+          KEY
+          echo 'deb https://download.cutefish.org/debian trixie-nightly main' > /etc/apt/sources.list.d/cutefish.list
+          apt-get update
+
+      - name: Install the build dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            g++ cmake ninja-build pkg-config \
+            libgtest-dev dbus python3 libsystemd-dev \
+            cutefish-toolkit cutefish-framework icons
+
+      - name: Build
+        run: |
+          cmake -S settings -B settings/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON
+          cmake --build settings/build --parallel "$(nproc)"
+
+      - name: Run the menu bar tests
+        run: |
+          restrict=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e "$restrict" ]; then echo 0 > "$restrict"; fi
+          install -d -m 755 /run/user
+          ctest --test-dir settings/build -R menubar --output-on-failure
