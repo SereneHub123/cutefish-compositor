@@ -42,8 +42,8 @@ jobs:
         run: |
           apt-get install -y --no-install-recommends \
             g++ cmake ninja-build pkg-config \
-            libgtest-dev dbus python3 libsystemd-dev \
-            cutefish-toolkit cutefish-framework icons
+            libgtest-dev dbus python3 libsystemd-dev libxcursor-dev libexpat1-dev \
+            cutefish-toolkit cutefish-framework
 
       - name: Build
         run: |
