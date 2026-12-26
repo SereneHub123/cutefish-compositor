@@ -15,6 +15,7 @@
 #include "shell/dock/dock.h"
 #include "shell/dock/dock_icon.h"
 #include "shell/dock/dock_presentation.h"
+#include "shell/dock/dock_status.h"
 #include "shell/shell_data.h"
 #include "shell/shell_window.h"
 #include "wm/window.h"
