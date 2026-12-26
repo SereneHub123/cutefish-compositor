@@ -361,7 +361,7 @@ TEST_F(ShellComponentsTest, TheDockStatusTakesClicksAndOpensItsPanels)
     const base::PointF sound = centre(volume);
     ASSERT_TRUE(dock->window()->surface()->inputRegion());
     EXPECT_TRUE(dock->window()->surface()->inputRegion()->contains(
-            {int(sound.x - window.x()), int(sound.y - window.y())}));
+            base::Point(int(sound.x() - window.x()), int(sound.y() - window.y()))));
 
     click(1, sound.x(), sound.y(), BTN_LEFT);
     ASSERT_EQ(1u, panels.opened.size());

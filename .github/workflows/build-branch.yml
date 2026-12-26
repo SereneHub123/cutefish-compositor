@@ -86,6 +86,7 @@ jobs:
       - name: Prepare the binary and its data
         if: always()
         run: |
+          install -d artifact
           binary=$(find build -type f -name cutefish-compositor | head -n1)
           if [ -n "$binary" ]; then
             strip --strip-debug "$binary"
