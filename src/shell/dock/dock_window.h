@@ -216,7 +216,7 @@ private:
     static void callLaunchpad(base::dbus::Connection *bus, const char *method);
     static bool addDockMenuEntries(ui::Menu &menu, const std::shared_ptr<compositor::MenuModel> &model, int32_t id);
     void popupMenu(DockIcon *icon, std::unique_ptr<ui::Menu> menu);
-    base::Rect statusMenuArea() const;
+    ui::RectF statusMenuArea() const;
 
     Shell *m_shell;
     std::unique_ptr<Dock> m_dock;

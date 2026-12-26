@@ -452,14 +452,15 @@ bool DockWindow::statusShown() const
             && m_dock->settings().direction() == DockSettings::Bottom;
 }
 
-base::Rect DockWindow::statusMenuArea() const
+ui::RectF DockWindow::statusMenuArea() const
 {
     const Shell::Output *output = m_shell->output({});
     if (!output)
         return {};
     const base::Rect area = m_shell->workArea(*output);
     const base::Point origin = m_windowRect.topLeft();
-    return {area.x() - origin.x(), area.y() - origin.y(), area.width(), area.height()};
+    return {double(area.x() - origin.x()), double(area.y() - origin.y()), double(area.width()),
+            double(area.height())};
 }
 
 void DockWindow::showUserMenu(StatusIcon *icon)
