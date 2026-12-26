@@ -6,12 +6,14 @@
 
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <utility>
 
 #include "base/locale.h"
 #include "core/main_loop.h"
 #include "cutefish/powerprofiles/power_profiles.h"
 #include "shell/menubar/battery.h"
+#include "shell/menubar/clock_format.h"
 #include "shell/menubar/menu_bar.h"
 #include "shell/menubar/menu_bar_panels.h"
 #include "shell/menubar/status_icon.h"
@@ -41,9 +43,8 @@ DockStatus::DockStatus()
         icon->onPreferredWidthChanged = [this] { updateLayout(); };
     m_clock->onPreferredWidthChanged = [this] { updateLayout(); };
 
-    m_clockTimer.setInterval(std::chrono::seconds(1));
+    m_clockTimer.setSingleShot(true);
     m_clockTimer.onTimeout = [this] { updateClock(); };
-    m_clockTimer.start();
 
     updateLook();
 }
@@ -164,6 +165,21 @@ void DockStatus::updateClock()
     const int64_t seconds = std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch()).count();
     const base::Locale locale(m_menuBar->timeLocale());
     m_clock->setText(locale.toString(base::DateTime::fromSecondsSinceEpoch(seconds), m_menuBar->timeFormat()));
+    armClock();
+}
+
+void DockStatus::armClock()
+{
+    if (!m_menuBar)
+        return;
+    const auto now = std::chrono::system_clock::now();
+    const auto seconds = std::chrono::time_point_cast<std::chrono::seconds>(now);
+    const int64_t period = clock_format::showsSeconds(m_menuBar->timeFormat()) ? 1 : 60;
+    const int64_t epoch = seconds.time_since_epoch().count();
+    const int64_t next = (epoch / period + 1) * period;
+    const int64_t wait = next > epoch ? next - epoch : 1;
+    m_clockTimer.setInterval(std::chrono::seconds(wait));
+    m_clockTimer.start();
 }
 
 void DockStatus::updateLayout()

@@ -56,6 +56,7 @@ private:
     void updateIndicators();
     void updateClock();
     void updateLayout();
+    void armClock();
 
     MenuBar *m_menuBar = nullptr;
     MenuBarIndicators *m_indicators = nullptr;
