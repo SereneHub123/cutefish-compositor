@@ -48,7 +48,10 @@ namespace cutefish::shell {
 class Dock;
 class DockIcon;
 class DockPresentation;
+class DockStatus;
 class DockTooltip;
+class MenuBar;
+class MenuBarIndicators;
 class ShellWindow;
 
 class DockWindow : public Component
@@ -73,6 +76,10 @@ public:
     DockIcon *applicationIcon(const std::string &id) const;
     DockIcon *minimizedIcon(uint64_t window) const;
     DockIcon *trashIcon() const { return m_trash; }
+    DockStatus *status() const { return m_status; }
+    // The menu bar's status cluster, shown while the bar is hidden.
+    void setStatusSources(MenuBar *menuBar, MenuBarIndicators *indicators);
+    bool statusShown() const;
     // In dock coordinates.
     base::Rect minimizeTarget(uint64_t window) const
     {
@@ -219,6 +226,9 @@ private:
     std::map<uint64_t, MinimizedWindows::Entry> m_minimizedStates;
     std::set<DockIcon *> m_leavingIcons;
     DockIcon *m_trash = nullptr;
+    DockStatus *m_status = nullptr;
+    MenuBar *m_menuBar = nullptr;
+    base::Subscription m_barShown;
     DockMetrics m_metrics;
     DrawnDockMetrics m_fromMetrics;
     DrawnDockMetrics m_drawn;

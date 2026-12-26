@@ -21,7 +21,10 @@
 #include "shell/dock/dock.h"
 #include "shell/dock/dock_icon.h"
 #include "shell/dock/dock_presentation.h"
+#include "shell/dock/dock_status.h"
 #include "shell/dock/dock_tooltip.h"
+#include "shell/menubar/menu_bar.h"
+#include "shell/menubar/menu_bar_panels.h"
 #include "shell/shell_data.h"
 #include "shell/shell_style.h"
 #include "shell/shell_window.h"
@@ -237,6 +240,10 @@ DockWindow::DockWindow(Shell *shell, std::unique_ptr<Dock> dock)
     m_tooltip = std::make_unique<DockTooltip>(this, shell);
     m_trash = m_panel->addChild<DockIcon>(this, DockIcon::Kind::Trash);
     m_trash->setToolTip(tr("Trash"));
+    m_status = m_panel->addChild<DockStatus>();
+    m_status->setName("status");
+    m_status->setVisible(false);
+    m_status->onWidthChanged = [this] { resize(false); };
 
     m_tooltipHide.setSingleShot(true);
     m_tooltipHide.setInterval(std::chrono::milliseconds(150));
@@ -343,6 +350,7 @@ DockWindow::DockWindow(Shell *shell, std::unique_ptr<Dock> dock)
     m_subscriptions.push_back(settings.glassTintChanged.connect([this] { updateGlass(); }));
     m_subscriptions.push_back(m_shell->styleChanged.connect([this] {
         hideTooltip();
+        m_status->updateLook();
         resize(false);
         updateGlass();
     }));
@@ -395,6 +403,7 @@ DockWindow::DockWindow(Shell *shell, std::unique_ptr<Dock> dock)
 DockWindow::~DockWindow()
 {
     *m_alive = false;
+    m_barShown.reset();
     m_dock->minimizedWindows().onRestore = nullptr;
     m_restoring.clear();
     m_shell->windowManager()->setApplicationQuit({});
@@ -409,6 +418,27 @@ DockWindow::~DockWindow()
     m_minimized.reset();
     m_window.reset();
     m_dock.reset();
+}
+
+void DockWindow::setStatusSources(MenuBar *menuBar, MenuBarIndicators *indicators)
+{
+    m_menuBar = menuBar;
+    m_barShown.reset();
+    if (m_menuBar) {
+        m_barShown = m_menuBar->barShownChanged.connect([this] {
+            m_status->updateLook();
+            resize(false);
+        });
+    }
+    m_status->setMenuBar(menuBar);
+    m_status->setIndicators(indicators);
+    resize(false);
+}
+
+bool DockWindow::statusShown() const
+{
+    return m_status && m_menuBar && !m_menuBar->isBarShown()
+            && m_dock->settings().direction() == DockSettings::Bottom;
 }
 
 double DockWindow::pixelRatio() const

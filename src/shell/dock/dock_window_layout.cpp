@@ -121,7 +121,10 @@ void DockWindow::updateMetrics(bool animate)
     const int separatorCount = applications.count() > applications.pinnedCount() ? 2 : 1;
     const auto fits = [&](const DockMetrics &metrics) {
         const int room = std::max(edgeGap(), metrics.endRoom());
-        return metrics.length(itemCount) + separatorCount * metrics.sectionExtent() <= bound - 2 * room;
+        const int status = statusShown() ? int(std::ceil(m_status->preferredWidth())) + metrics.sectionExtent()
+                                         : 0;
+        return metrics.length(itemCount) + separatorCount * metrics.sectionExtent() + status
+                <= bound - 2 * room;
     };
 
     DockMetrics metrics = DockMetrics::forIconSize(settings.iconSize());
@@ -194,6 +197,7 @@ double DockWindow::place(double position, double rest) const
 
 void DockWindow::updateLayoutStart()
 {
+    const double status = statusShown() ? std::ceil(m_status->preferredWidth()) + m_metrics.iconGap : 0;
     const double ends = [this] {
         const double target = m_metrics.iconSize + 2 * m_metrics.lengthPadding;
         if (m_fromEnds < 0)
@@ -201,9 +205,9 @@ void DockWindow::updateLayoutStart()
         return m_fromEnds + (target - m_fromEnds) * m_applications->resizeProgress();
     }();
     m_minimizedStart = m_applications->length() + m_applications->trailingExtent();
-    m_length = m_minimizedStart + m_minimized->length() + ends;
+    m_length = m_minimizedStart + m_minimized->length() + ends + status;
     const double resting = m_applications->targetLength() + m_applications->targetTrailingExtent()
-            + m_minimized->targetLength() + m_metrics.iconSize + 2 * m_metrics.lengthPadding;
+            + m_minimized->targetLength() + m_metrics.iconSize + 2 * m_metrics.lengthPadding + status;
     const auto restingStart = [this](double length) {
         return std::floor((m_surfaceLength - length) / 2);
     };
@@ -263,8 +267,9 @@ void DockWindow::layoutItems()
     };
     const double across = bottom ? farPadding : left ? gap + dotArea : farPadding;
 
+    const double statusExtent = statusShown() ? std::ceil(m_status->preferredWidth()) + m_drawn.iconGap : 0;
     const double slotsStart = layoutOrigin - m_drawn.iconGap / 2;
-    const double slotsEnd = m_start + m_length - m_drawn.lengthPadding + m_drawn.iconGap / 2;
+    const double slotsEnd = m_start + m_length - statusExtent - m_drawn.lengthPadding + m_drawn.iconGap / 2;
     const DockMagnification field = magnification(slotsStart, slotsEnd);
     m_minimizeField = field;
     const int rasterSize = field.isIdentity() ? 0 : magnifiedIconSize();
@@ -431,6 +436,15 @@ void DockWindow::layoutItems()
               along(minimizedStart + m_minimized->length(), settledMinimizedStart + m_minimized->targetLength())
                       + itemGrowth,
               1, 1);
+
+    const bool showStatus = statusShown();
+    m_status->setVisible(showStatus);
+    if (showStatus) {
+        const double width = std::ceil(m_status->preferredWidth());
+        const double height = m_status->preferredHeight();
+        m_status->setGeometry({panel.x() + panel.width() - m_drawn.lengthPadding - width,
+                               panel.y() + (drawnThickness - height) / 2, width, height});
+    }
 
     const double lineLength = std::round(drawnThickness * 48 / 86);
     const double lineAcross = std::round((drawnThickness - lineLength) / 2);

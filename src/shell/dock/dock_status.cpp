@@ -1,0 +1,201 @@
+// Copyright 2026 Reion Wong <reionwong@gmail.com>
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+
+#include "shell/dock/dock_status.h"
+
+#include <chrono>
+#include <cmath>
+#include <utility>
+
+#include "base/locale.h"
+#include "core/main_loop.h"
+#include "cutefish/powerprofiles/power_profiles.h"
+#include "shell/menubar/battery.h"
+#include "shell/menubar/menu_bar.h"
+#include "shell/menubar/menu_bar_panels.h"
+#include "shell/menubar/status_icon.h"
+#include "ui/cell_layout.h"
+#include "ui/theme.h"
+
+namespace cutefish::shell {
+
+DockStatus::DockStatus()
+    : m_clockTimer(core::mainLoop())
+{
+    m_row = addChild<ui::RowLayout>();
+    m_row->setSpacing(0);
+
+    m_volume = m_row->addChild<StatusIcon>(this);
+    m_volume->setName("volume");
+    m_bluetooth = m_row->addChild<StatusIcon>(this);
+    m_bluetooth->setName("bluetooth");
+    m_network = m_row->addChild<StatusIcon>(this);
+    m_network->setName("network");
+    m_battery = m_row->addChild<StatusIcon>(this);
+    m_battery->setName("battery");
+    m_battery->setIconWidth(BarContext::kIconSize + 6);
+    m_clock = m_row->addChild<ClockItem>(this);
+
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery})
+        icon->onPreferredWidthChanged = [this] { updateLayout(); };
+    m_clock->onPreferredWidthChanged = [this] { updateLayout(); };
+
+    m_clockTimer.setInterval(std::chrono::seconds(1));
+    m_clockTimer.onTimeout = [this] { updateClock(); };
+    m_clockTimer.start();
+
+    updateLook();
+}
+
+DockStatus::~DockStatus()
+{
+    m_clockTimer.stop();
+    m_indicatorsChanged.reset();
+    m_subscriptions.clear();
+}
+
+void DockStatus::setMenuBar(MenuBar *menuBar)
+{
+    if (menuBar == m_menuBar)
+        return;
+    m_menuBar = menuBar;
+    m_subscriptions.clear();
+    if (m_menuBar) {
+        m_subscriptions.push_back(m_menuBar->timeFormatChanged.connect([this] { updateClock(); }));
+        Battery &battery = m_menuBar->battery();
+        m_subscriptions.push_back(battery.changed.connect([this] { updateBattery(); }));
+        m_subscriptions.push_back(m_menuBar->powerProfiles().activeProfileChanged.connect([this] {
+            updateBattery();
+        }));
+        m_subscriptions.push_back(m_menuBar->controlsChanged.connect([this] {
+            updateBattery();
+            updateIndicators();
+        }));
+    }
+    updateBattery();
+    updateIndicators();
+    updateClock();
+    updateLook();
+}
+
+void DockStatus::setIndicators(MenuBarIndicators *indicators)
+{
+    if (indicators == m_indicators)
+        return;
+    m_indicatorsChanged.reset();
+    m_indicators = indicators;
+    if (m_indicators)
+        m_indicatorsChanged = m_indicators->changed.connect([this] { updateIndicators(); });
+    updateIndicators();
+}
+
+double DockStatus::preferredWidth() const
+{
+    double width = 0;
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery}) {
+        if (icon->isVisible())
+            width += icon->preferredWidth();
+    }
+    if (m_clock->isVisible())
+        width += m_clock->preferredWidth();
+    return width;
+}
+
+double DockStatus::preferredHeight() const
+{
+    return m_row ? m_row->verticalExtent(-1).preferred : 0;
+}
+
+bool DockStatus::lightContents() const
+{
+    return ui::Theme::current().darkMode;
+}
+
+void DockStatus::updateLook()
+{
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery})
+        icon->updateLook();
+    m_clock->updateLook();
+    updateLayout();
+}
+
+void DockStatus::updateBattery()
+{
+    if (!m_menuBar)
+        return;
+    const Battery &battery = m_menuBar->battery();
+    const bool powerSaver = m_menuBar->powerProfiles().activeProfile() == "power-saver";
+    // The dock has room for the percentage the bar may leave out.
+    m_battery->showBattery(battery, true, powerSaver);
+    if (!m_menuBar->isControlShown(MenuBar::Control::Battery))
+        m_battery->setVisible(false);
+    updateLayout();
+}
+
+void DockStatus::updateIndicators()
+{
+    const MenuBarIndicators::Audio audio = m_indicators ? m_indicators->audio() : MenuBarIndicators::Audio();
+    const bool soundShown = m_menuBar && m_menuBar->isControlShown(MenuBar::Control::Sound);
+    m_volume->setVisible(audio.hasSink && soundShown);
+    const double level = audio.hasSink ? audio.volume * 100.0 : -1;
+    const char *volumeIcon = level <= 0 ? "audio-volume-muted-symbolic"
+            : level <= 25              ? "audio-volume-low-symbolic"
+            : level <= 75              ? "audio-volume-medium-symbolic"
+                                       : "audio-volume-high-symbolic";
+    m_volume->setIconName(audio.hasSink && !audio.muted ? volumeIcon : "audio-volume-muted-symbolic");
+
+    m_network->showNetwork(m_indicators ? m_indicators->network() : MenuBarIndicators::Network());
+    if (!m_menuBar || !m_menuBar->isControlShown(MenuBar::Control::WiFi))
+        m_network->setVisible(false);
+
+    m_bluetooth->showBluetooth(m_indicators ? m_indicators->bluetooth() : MenuBarIndicators::Bluetooth());
+    if (!m_menuBar || !m_menuBar->isControlShown(MenuBar::Control::Bluetooth))
+        m_bluetooth->setVisible(false);
+
+    updateLayout();
+}
+
+void DockStatus::updateClock()
+{
+    if (!m_menuBar)
+        return;
+    const auto now = std::chrono::system_clock::now();
+    const int64_t seconds = std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch()).count();
+    const base::Locale locale(m_menuBar->timeLocale());
+    m_clock->setText(locale.toString(base::DateTime::fromSecondsSinceEpoch(seconds), m_menuBar->timeFormat()));
+}
+
+void DockStatus::updateLayout()
+{
+    const auto preferred = [](ui::View *view, double width) {
+        ui::LayoutHints hints;
+        hints.preferredWidth = width;
+        hints.fillHeight = true;
+        if (view->layoutHints().preferredWidth != width || !view->layoutHints().fillHeight)
+            view->setLayoutHints(hints);
+    };
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery})
+        preferred(icon, icon->preferredWidth());
+    preferred(m_clock, m_clock->preferredWidth());
+    m_row->requestLayout();
+    const double width = preferredWidth();
+    if (std::abs(width - m_lastWidth) < 1e-9)
+        return;
+    m_lastWidth = width;
+    if (onWidthChanged)
+        onWidthChanged();
+}
+
+void DockStatus::layout()
+{
+    if (m_row)
+        m_row->setGeometry(localRect());
+}
+
+ui::SizeF DockStatus::sizeHint() const
+{
+    return {preferredWidth(), preferredHeight()};
+}
+
+} // namespace cutefish::shell

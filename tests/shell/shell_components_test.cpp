@@ -28,9 +28,11 @@
 #include "shell/dock/dock.h"
 #include "shell/dock/dock_icon.h"
 #include "shell/dock/dock_presentation.h"
+#include "shell/dock/dock_status.h"
 #include "shell/dock/minimized_windows.h"
 #include "shell/dock/dock_tooltip.h"
 #include "shell/dock/dock_window.h"
+#include "shell/menubar/menu_bar.h"
 #include "shell/osd/level_track.h"
 #include "shell/osd/osd.h"
 #include "shell/shell.h"
@@ -248,6 +250,34 @@ protected:
 };
 
 } // namespace
+
+TEST_F(ShellComponentsTest, TheDockShowsTheMenuBarStatusWhileTheBarIsHidden)
+{
+    auto *dock = openDock("[Dock]\nPinned=files\n");
+    auto menuBar = std::make_unique<shell::MenuBar>(
+            base::dbus::Connection::session(core::mainLoop()),
+            base::dbus::Connection::system(core::mainLoop()), &shell->tasks(),
+            directory.filePath("shell.conf"));
+    dock->setStatusSources(menuBar.get(), nullptr);
+    EXPECT_FALSE(dock->statusShown());
+    EXPECT_FALSE(dock->status()->isVisible());
+    const int barWidth = dock->panelRect().width();
+
+    menuBar->setBarShown(false);
+    EXPECT_TRUE(dock->statusShown());
+    frame();
+    EXPECT_TRUE(dock->status()->isVisible());
+    EXPECT_GT(dock->status()->preferredWidth(), 0);
+    EXPECT_GT(dock->panelRect().width(), barWidth);
+
+    menuBar->setBarShown(true);
+    EXPECT_FALSE(dock->statusShown());
+    frame();
+    EXPECT_FALSE(dock->status()->isVisible());
+    EXPECT_EQ(dock->panelRect().width(), barWidth);
+
+    dock->setStatusSources(nullptr, nullptr);
+}
 
 TEST_F(ShellComponentsTest, TheOsdShowsTopCentreBelowTheBarAndGoes)
 {
