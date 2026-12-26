@@ -95,6 +95,12 @@ public:
         panelsChanged();
     }
 
+    void openPanelFromDock(Panel panel, shell::ShellWindow *bar, const base::Rect &anchor) override
+    {
+        fromDock = true;
+        openPanel(panel, bar, anchor);
+    }
+
     void closePanels() override
     {
         ++closes;
@@ -108,6 +114,7 @@ public:
 
     std::vector<Panel> opened;
     int closes = 0;
+    bool fromDock = false;
     shell::ShellWindow *lastBar = nullptr;
     base::Rect lastAnchor;
 
@@ -235,14 +242,15 @@ TEST_F(MenuBarViewTest, AHiddenBarStillOpensPanelsForTheDock)
     ASSERT_NE(nullptr, bar->window()->wmWindow());
     EXPECT_FLOAT_EQ(0, bar->window()->wmWindow()->opacity());
 
-    bar->togglePanelFromDock(Panel::Network);
+    const base::Rect anchor(1200, 900, 40, 28);
+    bar->togglePanelFromDock(Panel::Network, anchor);
     ASSERT_EQ(1u, panels.opened.size());
     EXPECT_EQ(Panel::Network, panels.opened.front());
+    EXPECT_TRUE(panels.fromDock);
     EXPECT_EQ(bar->window(), panels.lastBar);
     // The panel is a popup of this window, so it must stay mapped to show.
     EXPECT_TRUE(bar->window()->isShown());
-    EXPECT_GT(panels.lastAnchor.x(), 0);
-    EXPECT_LT(panels.lastAnchor.x(), bar->window()->geometry().width());
+    EXPECT_EQ(anchor, panels.lastAnchor);
 
     bar->removePanels(&panels);
 }

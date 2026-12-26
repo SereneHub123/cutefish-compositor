@@ -46,7 +46,7 @@ public:
     void updateLook();
 
     std::function<void()> onWidthChanged;
-    std::function<void(MenuBarPanels::Panel)> onPanelRequested;
+    std::function<void(MenuBarPanels::Panel, ui::View *)> onPanelRequested;
     std::function<void(StatusIcon *)> onUserMenuRequested;
 
     bool lightContents() const override;

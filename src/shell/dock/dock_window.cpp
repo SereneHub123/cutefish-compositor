@@ -436,9 +436,15 @@ void DockWindow::setStatusSources(MenuBarWindow *bar, MenuBarIndicators *indicat
             resize(false);
         });
     }
-    m_status->onPanelRequested = [this](MenuBarPanels::Panel panel) {
-        if (m_menuBarWindow)
-            m_menuBarWindow->togglePanelFromDock(panel);
+    m_status->onPanelRequested = [this](MenuBarPanels::Panel panel, ui::View *item) {
+        if (!m_menuBarWindow || !item)
+            return;
+        const ui::PointF origin = item->mapToWindow({0, 0});
+        const base::Rect anchor(int(std::lround(m_windowRect.x() + origin.x)),
+                                int(std::lround(m_windowRect.y() + origin.y)),
+                                int(std::lround(item->geometry().width)),
+                                int(std::lround(item->geometry().height)));
+        m_menuBarWindow->togglePanelFromDock(panel, anchor);
     };
     m_status->onUserMenuRequested = [this](StatusIcon *icon) { showUserMenu(icon); };
     m_status->setMenuBar(m_menuBar);

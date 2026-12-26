@@ -49,20 +49,32 @@ DockStatus::DockStatus()
         icon->onPreferredWidthChanged = [this] { updateLayout(); };
     m_clock->onPreferredWidthChanged = [this] { updateLayout(); };
 
-    const auto request = [this](MenuBarPanels::Panel panel) {
+    const auto request = [this](MenuBarPanels::Panel panel, ui::View *item) {
         if (onPanelRequested)
-            onPanelRequested(panel);
+            onPanelRequested(panel, item);
     };
-    m_volume->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Volume); };
-    m_bluetooth->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Bluetooth); };
-    m_network->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Network); };
-    m_battery->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Battery); };
-    m_control->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::ControlCenter); };
+    m_volume->onClicked = [request, this](const ui::PointerEvent &) {
+        request(MenuBarPanels::Panel::Volume, m_volume);
+    };
+    m_bluetooth->onClicked = [request, this](const ui::PointerEvent &) {
+        request(MenuBarPanels::Panel::Bluetooth, m_bluetooth);
+    };
+    m_network->onClicked = [request, this](const ui::PointerEvent &) {
+        request(MenuBarPanels::Panel::Network, m_network);
+    };
+    m_battery->onClicked = [request, this](const ui::PointerEvent &) {
+        request(MenuBarPanels::Panel::Battery, m_battery);
+    };
+    m_control->onClicked = [request, this](const ui::PointerEvent &) {
+        request(MenuBarPanels::Panel::ControlCenter, m_control);
+    };
     m_user->onClicked = [this](const ui::PointerEvent &) {
         if (onUserMenuRequested)
             onUserMenuRequested(m_user);
     };
-    m_clock->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::NotificationCenter); };
+    m_clock->onClicked = [request, this](const ui::PointerEvent &) {
+        request(MenuBarPanels::Panel::NotificationCenter, m_clock);
+    };
 
     m_clockTimer.setSingleShot(true);
     m_clockTimer.onTimeout = [this] { updateClock(); };

@@ -639,12 +639,16 @@ void MenuBarWindow::togglePanel(Panel panel)
                                     int(std::lround(item->geometry().height))));
 }
 
-void MenuBarWindow::togglePanelFromDock(Panel panel)
+void MenuBarWindow::togglePanelFromDock(Panel panel, const base::Rect &anchor)
 {
-    if (!m_window)
+    MenuBarPanels *panels = panelsFor(panel);
+    if (!panels)
         return;
-    const int width = m_window->geometry().width();
-    togglePanelAt(panel, base::Rect(std::max(0, width - 200), 0, 1, kHeight));
+    const bool wasOpen = panels->isOpen(panel);
+    closePopups();
+    if (wasOpen)
+        return;
+    panels->openPanelFromDock(panel, m_window.get(), anchor);
 }
 
 void MenuBarWindow::togglePanelAt(Panel panel, const base::Rect &anchor)
