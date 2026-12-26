@@ -80,7 +80,7 @@ jobs:
         run: |
           test_bin=$(find build -type f -name shell_components_test | head -n1)
           test -x "$test_bin"
-          "$test_bin" --gtest_filter=ShellComponentsTest.TheDockShowsTheMenuBarStatusWhileTheBarIsHidden
+          "$test_bin" --gtest_filter=ShellComponentsTest.TheDockShowsTheMenuBarStatusWhileTheBarIsHidden:ShellComponentsTest.TheDockBatteryFollowsThePercentageSetting
 
       - name: Prepare the binary
         if: always()
