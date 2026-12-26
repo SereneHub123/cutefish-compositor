@@ -1,0 +1,86 @@
+name: Build a branch
+
+# Fork-only: builds any pushed branch against the Cutefish packages and runs
+# the menu bar and dock tests. Dispatch with the branch as the ref:
+#   gh workflow run build-branch.yml --ref <branch>
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie
+      options: --privileged
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add the Cutefish package repository
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates
+          cat > /etc/apt/trusted.gpg.d/cutefish.key.asc <<'KEY'
+          -----BEGIN PGP PUBLIC KEY BLOCK-----
+
+          mDMEatZvuxYJKwYBBAHaRw8BAQdARji0+AHpCUfrx9WCtcBLG4q070D2vrkHkeD4
+          ac3zigK0JkN1dGVmaXNoIEFyY2hpdmUgPHJlaW9ud29uZ0BnbWFpbC5jb20+iJAE
+          ExYKADgWIQRfUn8MuXZLoK+ZuuX0pDC8nhCRpwUCatZvuwIbAwULCQgHAgYVCgkI
+          CwIEFgIDAQIeAQIXgAAKCRD0pDC8nhCRpwbTAP9pqV4NWhodXudbXoFnlZiJfEDn
+          Jm4ZRbaJYXRfN/uQKgD/f0zTuMoymHBSDBZSkc7Et8D8Vhn4rtlbUD7DZxLgKw4=
+          =n4iE
+          -----END PGP PUBLIC KEY BLOCK-----
+          KEY
+          echo 'deb https://download.cutefish.org/debian trixie-nightly main' > /etc/apt/sources.list.d/cutefish.list
+          apt-get update
+
+      - name: Install the build dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            g++ cmake ninja-build pkg-config \
+            libwayland-dev libwayland-bin wayland-protocols \
+            libharfbuzz-dev libfreetype-dev libfontconfig-dev libicu-dev \
+            libseat-dev libdrm-dev libgbm-dev libegl-dev libgles-dev \
+            libxkbcommon-dev libinput-dev libudev-dev libsystemd-dev libpam0g-dev \
+            libxcb1-dev libxcb-composite0-dev libxcb-xfixes0-dev \
+            libxcb-shape0-dev libxcb-sync-dev libxcb-render0-dev \
+            libgtest-dev dbus python3 libpipewire-0.3-dev \
+            cutefish-toolkit cutefish-framework
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON
+          cmake --build build --parallel "$(nproc)"
+
+      - name: Run the menu bar tests
+        run: |
+          restrict=/proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          if [ -e "$restrict" ]; then echo 0 > "$restrict"; fi
+          install -d -m 755 /run/user
+          ctest --test-dir build -R menubar --output-on-failure
+
+      - name: Run the dock status test
+        run: |
+          test_bin=$(find build -type f -name shell_components_test | head -n1)
+          test -x "$test_bin"
+          "$test_bin" --gtest_filter=ShellComponentsTest.TheDockShowsTheMenuBarStatusWhileTheBarIsHidden
+
+      - name: Prepare the binary
+        if: always()
+        run: |
+          binary=$(find build -type f -name cutefish-compositor | head -n1)
+          if [ -n "$binary" ]; then
+            strip --strip-debug "$binary"
+            install -D -m 755 "$binary" artifact/cutefish-compositor
+          fi
+
+      - name: Upload the binary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cutefish-compositor-branch
+          path: artifact/cutefish-compositor
+          if-no-files-found: ignore
