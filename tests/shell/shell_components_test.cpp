@@ -4,7 +4,6 @@
 
 #include <chrono>
 #include <cmath>
-#include <iostream>
 
 #include <linux/input-event-codes.h>
 
@@ -361,15 +360,6 @@ TEST_F(ShellComponentsTest, TheDockStatusTakesClicksAndOpensItsPanels)
     };
     const base::PointF sound = centre(volume);
     ASSERT_TRUE(dock->window()->surface()->inputRegion());
-    const ui::RectF statusRect = dock->status()->geometry();
-    const base::Rect regionRect = dock->window()->surface()->inputRegion()->boundingRect();
-    std::cerr << "DBG window " << window.x() << "," << window.y() << " " << window.width() << "x"
-              << window.height() << " status " << statusRect.x << "," << statusRect.y << " "
-              << statusRect.width << "x" << statusRect.height << " preferred "
-              << dock->status()->preferredWidth() << " point " << sound.x() << "," << sound.y()
-              << " region " << regionRect.x() << "," << regionRect.y() << " " << regionRect.width()
-              << "x" << regionRect.height() << " shown " << dock->statusShown() << " visible "
-              << dock->status()->isVisible() << std::endl;
     EXPECT_TRUE(dock->window()->surface()->inputRegion()->contains(
             base::Point(int(sound.x() - window.x()), int(sound.y() - window.y()))));
 
