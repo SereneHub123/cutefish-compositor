@@ -126,7 +126,9 @@ double DockStatus::preferredWidth() const
 
 double DockStatus::preferredHeight() const
 {
-    return m_row ? m_row->verticalExtent(-1).preferred : 0;
+    // The items fill the row's height, so the row has none of its own: give
+    // it the icon's and keep the cluster inside the dock's input band.
+    return BarContext::kIconSize + BarContext::kSmallSpacing * 2;
 }
 
 bool DockStatus::lightContents() const
