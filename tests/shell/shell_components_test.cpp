@@ -24,6 +24,7 @@
 #include "render/renderer.h"
 #include "shell/common/app_launcher.h"
 #include "shell/common/count_badge.h"
+#include "shell/common/file_thread.h"
 #include "shell/common/task_manager.h"
 #include "shell/dock/dock.h"
 #include "shell/dock/dock_icon.h"
@@ -275,6 +276,7 @@ TEST_F(ShellComponentsTest, TheDockShowsTheMenuBarStatusWhileTheBarIsHidden)
     frame();
     EXPECT_FALSE(dock->status()->isVisible());
     EXPECT_EQ(dock->panelRect().width(), barWidth);
+    shell::waitForFileThread();
 
     dock->setStatusSources(nullptr, nullptr);
 }
