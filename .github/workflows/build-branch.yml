@@ -15,9 +15,20 @@ jobs:
     container:
       image: debian:trixie
       options: --privileged
+    env:
+      CCACHE_DIR: /github/home/.ccache
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Restore the compiler cache
+        uses: actions/cache@v4
+        with:
+          path: /github/home/.ccache
+          key: ccache-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ runner.os }}-${{ github.ref_name }}-
+            ccache-${{ runner.os }}-
 
       - name: Add the Cutefish package repository
         run: |
@@ -47,13 +58,16 @@ jobs:
             libxkbcommon-dev libinput-dev libudev-dev libsystemd-dev libpam0g-dev \
             libxcb1-dev libxcb-composite0-dev libxcb-xfixes0-dev \
             libxcb-shape0-dev libxcb-sync-dev libxcb-render0-dev \
-            libgtest-dev dbus python3 libpipewire-0.3-dev \
+            libgtest-dev dbus python3 libpipewire-0.3-dev ccache \
             cutefish-toolkit cutefish-framework
 
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON
-          cmake --build build --parallel "$(nproc)"
+          ccache --max-size=2G
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build --parallel "$(nproc)" --target \
+            cutefish-compositor menubar_test menubar_view_test shell_components_test
 
       - name: Run the menu bar tests
         run: |
