@@ -218,6 +218,25 @@ TEST_F(MenuBarViewTest, AHiddenBarLeavesTheTopEdgeToWindows)
     EXPECT_EQ(base::Rect(0, 32, 1440, 928), shell->workArea(*shell->output({})));
 }
 
+TEST_F(MenuBarViewTest, AHiddenBarStillOpensPanelsForTheDock)
+{
+    FakePanels panels;
+    bar->addPanels(&panels);
+    bar->menuBar().setBarShown(false);
+    frame();
+    ASSERT_FALSE(bar->window()->isShown());
+
+    bar->togglePanelFromDock(Panel::Network);
+    ASSERT_EQ(1u, panels.opened.size());
+    EXPECT_EQ(Panel::Network, panels.opened.front());
+    EXPECT_EQ(bar->window(), panels.lastBar);
+    EXPECT_FALSE(bar->window()->isShown());
+    EXPECT_GT(panels.lastAnchor.x(), 0);
+    EXPECT_LT(panels.lastAnchor.x(), bar->window()->geometry().width());
+
+    bar->removePanels(&panels);
+}
+
 TEST_F(MenuBarViewTest, ItemsAbutTheEdgeAndEachOther)
 {
     const ui::RectF clock = onScreen(bar->clock());

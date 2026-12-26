@@ -61,6 +61,8 @@ public:
     void removePanels(MenuBarPanels *panels);
     void setIndicators(MenuBarIndicators *indicators);
     void togglePanel(MenuBarPanels::Panel panel);
+    // A panel from a status item outside the bar, such as the dock's.
+    void togglePanelFromDock(MenuBarPanels::Panel panel);
     void closePanels();
     void closePopups();
     // The popup the volume and brightness keys show, which may hang from the
@@ -100,6 +102,7 @@ private:
     void updateBattery();
     void layoutRow();
     void armClock();
+    void togglePanelAt(MenuBarPanels::Panel panel, const base::Rect &anchor);
     void toggleControlMenu(StatusIcon *icon, MenuBar::Control control);
     void closeControlMenu();
     MenuBarPanels *panelsFor(MenuBarPanels::Panel panel) const;

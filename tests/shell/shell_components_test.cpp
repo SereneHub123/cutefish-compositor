@@ -34,6 +34,7 @@
 #include "shell/dock/dock_tooltip.h"
 #include "shell/dock/dock_window.h"
 #include "shell/menubar/menu_bar.h"
+#include "shell/menubar/menu_bar_window.h"
 #include "shell/osd/level_track.h"
 #include "shell/osd/osd.h"
 #include "shell/shell.h"
@@ -259,19 +260,24 @@ TEST_F(ShellComponentsTest, TheDockShowsTheMenuBarStatusWhileTheBarIsHidden)
             base::dbus::Connection::session(core::mainLoop()),
             base::dbus::Connection::system(core::mainLoop()), &shell->tasks(),
             directory.filePath("shell.conf"));
-    dock->setStatusSources(menuBar.get(), nullptr);
+    auto *menuBarWindow = shell->addComponent(
+            std::make_unique<shell::MenuBarWindow>(shell.get(), std::move(menuBar)));
+    dock->setStatusSources(menuBarWindow, nullptr);
     EXPECT_FALSE(dock->statusShown());
     EXPECT_FALSE(dock->status()->isVisible());
     const int barWidth = dock->panelRect().width();
 
-    menuBar->setBarShown(false);
+    menuBarWindow->menuBar().setBarShown(false);
     EXPECT_TRUE(dock->statusShown());
     frame();
     EXPECT_TRUE(dock->status()->isVisible());
     EXPECT_GT(dock->status()->preferredWidth(), 0);
-    EXPECT_GT(dock->panelRect().width(), barWidth);
+    // The status sits outside the app panel, against the window's right edge.
+    EXPECT_EQ(dock->panelRect().width(), barWidth);
+    const base::Rect panel = dock->panelRect();
+    EXPECT_GE(dock->status()->geometry().x, panel.x() + panel.width());
 
-    menuBar->setBarShown(true);
+    menuBarWindow->menuBar().setBarShown(true);
     EXPECT_FALSE(dock->statusShown());
     frame();
     EXPECT_FALSE(dock->status()->isVisible());

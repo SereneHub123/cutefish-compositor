@@ -52,6 +52,7 @@ class DockStatus;
 class DockTooltip;
 class MenuBar;
 class MenuBarIndicators;
+class MenuBarWindow;
 class ShellWindow;
 
 class DockWindow : public Component
@@ -78,7 +79,7 @@ public:
     DockIcon *trashIcon() const { return m_trash; }
     DockStatus *status() const { return m_status; }
     // The menu bar's status cluster, shown while the bar is hidden.
-    void setStatusSources(MenuBar *menuBar, MenuBarIndicators *indicators);
+    void setStatusSources(MenuBarWindow *bar, MenuBarIndicators *indicators);
     bool statusShown() const;
     // In dock coordinates.
     base::Rect minimizeTarget(uint64_t window) const
@@ -228,6 +229,7 @@ private:
     DockIcon *m_trash = nullptr;
     DockStatus *m_status = nullptr;
     MenuBar *m_menuBar = nullptr;
+    MenuBarWindow *m_menuBarWindow = nullptr;
     base::Subscription m_barShown;
     DockMetrics m_metrics;
     DrawnDockMetrics m_fromMetrics;

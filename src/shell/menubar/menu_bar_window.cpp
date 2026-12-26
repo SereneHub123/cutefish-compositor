@@ -620,6 +620,25 @@ void MenuBarWindow::showLevel(std::optional<Item> item)
 
 void MenuBarWindow::togglePanel(Panel panel)
 {
+    BarItem *item = itemFor(panel);
+    if (!item)
+        return;
+    const ui::PointF origin = item->mapToWindow({0, 0});
+    togglePanelAt(panel, base::Rect(int(std::lround(origin.x)), int(std::lround(origin.y)),
+                                    int(std::lround(item->geometry().width)),
+                                    int(std::lround(item->geometry().height))));
+}
+
+void MenuBarWindow::togglePanelFromDock(Panel panel)
+{
+    if (!m_window)
+        return;
+    const int width = m_window->geometry().width();
+    togglePanelAt(panel, base::Rect(std::max(0, width - 200), 0, 1, kHeight));
+}
+
+void MenuBarWindow::togglePanelAt(Panel panel, const base::Rect &anchor)
+{
     MenuBarPanels *panels = panelsFor(panel);
     if (!panels)
         return;
@@ -627,10 +646,6 @@ void MenuBarWindow::togglePanel(Panel panel)
     closePopups();
     if (wasOpen)
         return;
-    BarItem *item = itemFor(panel);
-    const ui::PointF origin = item->mapToWindow({0, 0});
-    const base::Rect anchor(int(std::lround(origin.x)), int(std::lround(origin.y)),
-                            int(std::lround(item->geometry().width)), int(std::lround(item->geometry().height)));
     panels->openPanel(panel, m_window.get(), anchor);
 }
 

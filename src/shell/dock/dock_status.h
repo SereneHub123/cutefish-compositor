@@ -11,6 +11,7 @@
 #include "base/signal.h"
 #include "base/timer.h"
 #include "shell/menubar/bar_item.h"
+#include "shell/menubar/menu_bar_panels.h"
 #include "ui/view.h"
 
 namespace cutefish::ui {
@@ -44,6 +45,7 @@ public:
     void updateLook();
 
     std::function<void()> onWidthChanged;
+    std::function<void(MenuBarPanels::Panel)> onPanelRequested;
 
     bool lightContents() const override;
 
@@ -65,6 +67,7 @@ private:
     StatusIcon *m_bluetooth = nullptr;
     StatusIcon *m_network = nullptr;
     StatusIcon *m_battery = nullptr;
+    StatusIcon *m_control = nullptr;
     ClockItem *m_clock = nullptr;
     base::Timer m_clockTimer;
     base::Subscription m_indicatorsChanged;

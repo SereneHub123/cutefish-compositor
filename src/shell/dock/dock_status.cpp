@@ -37,11 +37,25 @@ DockStatus::DockStatus()
     m_battery = m_row->addChild<StatusIcon>(this);
     m_battery->setName("battery");
     m_battery->setIconWidth(BarContext::kIconSize + 6);
+    m_control = m_row->addChild<StatusIcon>(this);
+    m_control->setName("control");
+    m_control->setIconName("control");
     m_clock = m_row->addChild<ClockItem>(this);
 
-    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery})
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control})
         icon->onPreferredWidthChanged = [this] { updateLayout(); };
     m_clock->onPreferredWidthChanged = [this] { updateLayout(); };
+
+    const auto request = [this](MenuBarPanels::Panel panel) {
+        if (onPanelRequested)
+            onPanelRequested(panel);
+    };
+    m_volume->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Volume); };
+    m_bluetooth->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Bluetooth); };
+    m_network->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Network); };
+    m_battery->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::Battery); };
+    m_control->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::ControlCenter); };
+    m_clock->onClicked = [request](const ui::PointerEvent &) { request(MenuBarPanels::Panel::NotificationCenter); };
 
     m_clockTimer.setSingleShot(true);
     m_clockTimer.onTimeout = [this] { updateClock(); };
@@ -94,7 +108,7 @@ void DockStatus::setIndicators(MenuBarIndicators *indicators)
 double DockStatus::preferredWidth() const
 {
     double width = 0;
-    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery}) {
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control}) {
         if (icon->isVisible())
             width += icon->preferredWidth();
     }
@@ -115,7 +129,7 @@ bool DockStatus::lightContents() const
 
 void DockStatus::updateLook()
 {
-    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery})
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control})
         icon->updateLook();
     m_clock->updateLook();
     updateLayout();
@@ -138,7 +152,8 @@ void DockStatus::updateIndicators()
 {
     const MenuBarIndicators::Audio audio = m_indicators ? m_indicators->audio() : MenuBarIndicators::Audio();
     const bool soundShown = m_menuBar && m_menuBar->isControlShown(MenuBar::Control::Sound);
-    m_volume->setVisible(audio.hasSink && soundShown);
+    // The dock keeps the sound button, muted, even before an output appears.
+    m_volume->setVisible(soundShown);
     const double level = audio.hasSink ? audio.volume * 100.0 : -1;
     const char *volumeIcon = level <= 0 ? "audio-volume-muted-symbolic"
             : level <= 25              ? "audio-volume-low-symbolic"
@@ -191,7 +206,7 @@ void DockStatus::updateLayout()
         if (view->layoutHints().preferredWidth != width || !view->layoutHints().fillHeight)
             view->setLayoutHints(hints);
     };
-    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery})
+    for (StatusIcon *icon : {m_volume, m_bluetooth, m_network, m_battery, m_control})
         preferred(icon, icon->preferredWidth());
     preferred(m_clock, m_clock->preferredWidth());
     m_row->requestLayout();

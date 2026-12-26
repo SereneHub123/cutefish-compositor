@@ -25,6 +25,7 @@
 #include "shell/dock/dock_tooltip.h"
 #include "shell/menubar/menu_bar.h"
 #include "shell/menubar/menu_bar_panels.h"
+#include "shell/menubar/menu_bar_window.h"
 #include "shell/shell_data.h"
 #include "shell/shell_style.h"
 #include "shell/shell_window.h"
@@ -420,9 +421,10 @@ DockWindow::~DockWindow()
     m_dock.reset();
 }
 
-void DockWindow::setStatusSources(MenuBar *menuBar, MenuBarIndicators *indicators)
+void DockWindow::setStatusSources(MenuBarWindow *bar, MenuBarIndicators *indicators)
 {
-    m_menuBar = menuBar;
+    m_menuBarWindow = bar;
+    m_menuBar = bar ? &bar->menuBar() : nullptr;
     m_barShown.reset();
     if (m_menuBar) {
         m_barShown = m_menuBar->barShownChanged.connect([this] {
@@ -430,7 +432,11 @@ void DockWindow::setStatusSources(MenuBar *menuBar, MenuBarIndicators *indicator
             resize(false);
         });
     }
-    m_status->setMenuBar(menuBar);
+    m_status->onPanelRequested = [this](MenuBarPanels::Panel panel) {
+        if (m_menuBarWindow)
+            m_menuBarWindow->togglePanelFromDock(panel);
+    };
+    m_status->setMenuBar(m_menuBar);
     m_status->setIndicators(indicators);
     resize(false);
 }
@@ -661,7 +667,15 @@ base::Region DockWindow::inputBand(bool tracking) const
         rect.setRight(rect.right() + reach);
     else
         rect.setLeft(rect.left() - reach);
-    return roundedRegion(rect, cornerRadius()) | gap;
+    base::Region band = roundedRegion(rect, cornerRadius()) | gap;
+    if (statusShown() && m_status) {
+        const ui::RectF status = m_status->geometry();
+        const int left = int(std::floor(status.x));
+        const int top = int(std::floor(status.y));
+        band |= base::Rect(left, top, int(std::ceil(status.x + status.width)) - left,
+                           int(std::ceil(status.y + status.height)) - top);
+    }
+    return band;
 }
 
 void DockWindow::updateInputRegion()
