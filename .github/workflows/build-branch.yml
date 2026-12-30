@@ -67,7 +67,7 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build --parallel "$(nproc)" --target \
-            cutefish-compositor menubar_test menubar_view_test shell_components_test
+            cutefish-compositor menubar_test menubar_view_test shell_components_test screenshot_test
 
       - name: Run the menu bar tests
         run: |
@@ -81,6 +81,12 @@ jobs:
           test_bin=$(find build -type f -name shell_components_test | head -n1)
           test -x "$test_bin"
           "$test_bin" --gtest_filter=ShellComponentsTest.TheDockShowsTheMenuBarStatusWhileTheBarIsHidden:ShellComponentsTest.TheDockBatteryFollowsThePercentageSetting:ShellComponentsTest.TheDockStatusDoesNotMagnifyTheApplications:ShellComponentsTest.TheDockMagnificationScalesWithTheDockSize:ShellComponentsTest.TheDockStatusDoesNotMagnifyTheApplications
+
+      - name: Run the screenshot test
+        run: |
+          test_bin=$(find build -type f -name screenshot_test | head -n1)
+          test -x "$test_bin"
+          "$test_bin" --gtest_filter=ScreenshotTest.AlsoCopiesToTheClipboardWhenTheSettingIsOn:ScreenshotTest.CopiesGoToTheClipboardAsPng
 
       - name: Prepare the binary
         if: always()
