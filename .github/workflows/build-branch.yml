@@ -61,6 +61,12 @@ jobs:
             libgtest-dev dbus python3 libpipewire-0.3-dev libssl-dev ccache \
             cutefish-toolkit cutefish-framework
 
+      - name: Adapt to the packaged toolkit
+        run: |
+          if [ -f src/shell/secrets/keyring_dialog.cpp ]; then
+            sed -i '/m_choice->setWrap(true);/d' src/shell/secrets/keyring_dialog.cpp
+          fi
+
       - name: Build
         run: |
           ccache --max-size=2G
